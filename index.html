@@ -1,0 +1,359 @@
+
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>強酸與弱酸模擬系統</title>
+    <style>
+        :root {
+            --bg-color: #f0f2f5;
+            --panel-bg: #ffffff;
+            --primary: #1a365d;
+            --secondary: #2b6cb0;
+            --accent-strong: #e53e3e;
+            --accent-weak: #dd6b20;
+            --text-main: #2d3748;
+            --text-light: #718096;
+            --border-color: #e2e8f0;
+        }
+        
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.6;
+            color: var(--text-main);
+            background-color: var(--bg-color);
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 { color: var(--primary); text-align: center; border-bottom: 3px solid var(--secondary); padding-bottom: 15px; margin-bottom: 30px; }
+        h2 { color: var(--secondary); display: flex; align-items: center; gap: 10px; }
+        h2::before { content: ''; display: inline-block; width: 6px; height: 24px; background-color: var(--secondary); border-radius: 3px; }
+
+        .card { 
+            background: var(--panel-bg); padding: 30px; border-radius: 12px; 
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06); 
+            margin-bottom: 30px; 
+        }
+
+        .btn-group { display: flex; justify-content: center; gap: 15px; margin-bottom: 25px; flex-wrap: wrap; }
+        .btn {
+            background-color: var(--secondary); color: white; border: none; padding: 12px 24px;
+            border-radius: 6px; cursor: pointer; font-size: 16px; font-weight: 600;
+            transition: all 0.2s ease; box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .btn:hover { background-color: #2c5282; transform: translateY(-1px); box-shadow: 0 4px 6px rgba(0,0,0,0.15); }
+        .btn-outline { background-color: transparent; color: var(--secondary); border: 2px solid var(--secondary); }
+        .btn-outline:hover { background-color: var(--secondary); color: white; }
+
+        /* 實驗區塊排版 */
+        .comparison-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+        @media (max-width: 768px) { .comparison-grid { grid-template-columns: 1fr; } }
+        
+        .setup-panel { 
+            background: #f7fafc; border: 1px solid var(--border-color); 
+            border-radius: 10px; padding: 20px; text-align: center; position: relative;
+        }
+        .setup-strong { border-top: 4px solid var(--accent-strong); }
+        .setup-weak { border-top: 4px solid var(--accent-weak); }
+        .setup-title { font-size: 1.2em; font-weight: bold; margin-bottom: 15px; }
+        .setup-strong .setup-title { color: var(--accent-strong); }
+        .setup-weak .setup-title { color: var(--accent-weak); }
+
+        /* 微觀分析面板 (隱藏/展開) */
+        .micro-panel {
+            display: none; margin-top: 20px; padding: 15px; background: #ebf8ff;
+            border-left: 4px solid var(--secondary); border-radius: 0 8px 8px 0;
+            text-align: left; font-size: 0.95em; animation: fadeIn 0.3s ease-in-out;
+        }
+        .micro-panel.active { display: block; }
+        .equation { font-family: 'Courier New', Courier, monospace; font-size: 1.1em; background: #fff; padding: 10px; border-radius: 5px; margin: 10px 0; font-weight: bold; text-align: center; border: 1px dashed #cbd5e0; }
+        
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* --- 實驗一：鎂帶動畫 --- */
+        .beaker-wrapper { height: 220px; display: flex; justify-content: center; align-items: flex-end; margin-bottom: 20px; }
+        .beaker {
+            width: 140px; height: 180px; border: 4px solid rgba(255,255,255,0.8);
+            border-bottom: 8px solid rgba(255,255,255,0.9); border-radius: 0 0 20px 20px;
+            background: linear-gradient(to bottom, transparent 20%, #e2e8f0 20%, #cbd5e0 100%);
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.05), 0 10px 15px rgba(0,0,0,0.05);
+            position: relative; overflow: hidden;
+        }
+        .mg-ribbon {
+            position: absolute; bottom: 5px; left: 50%; transform: translateX(-50%);
+            width: 24px; height: 80px; background: linear-gradient(90deg, #718096, #a0aec0, #718096); 
+            border-radius: 2px; transition: height linear; display: none;
+        }
+        .bubble {
+            position: absolute; background: rgba(255,255,255,0.9); border-radius: 50%;
+            border: 1px solid rgba(0,0,0,0.1); animation: rise infinite ease-in; opacity: 0;
+        }
+        @keyframes rise {
+            0% { bottom: 10%; transform: translateX(0) scale(0.5); opacity: 0.8; }
+            50% { transform: translateX(8px) scale(1); }
+            100% { bottom: 95%; transform: translateX(-8px) scale(1.2); opacity: 0; }
+        }
+
+        /* --- 實驗二：導電性動畫 --- */
+        .circuit-wrapper { height: 260px; position: relative; display: flex; justify-content: center; }
+        .wire { position: absolute; border: 2px solid #4a5568; z-index: 1; }
+        .wire-left { top: 30px; left: calc(50% - 70px); width: 2px; height: 120px; }
+        .wire-top { top: 30px; left: calc(50% - 70px); width: 140px; height: 2px; }
+        .wire-right { top: 30px; left: calc(50% + 70px); width: 2px; height: 120px; }
+        
+        .battery {
+            position: absolute; top: 15px; left: calc(50% - 25px); width: 50px; height: 30px;
+            background: #2d3748; border-radius: 4px; color: white; font-size: 12px;
+            display: flex; justify-content: center; align-items: center; font-weight: bold; z-index: 2;
+        }
+        .bulb {
+            position: absolute; top: -15px; left: calc(50% + 50px); width: 40px; height: 40px;
+            background: #edf2f7; border-radius: 50%; border: 2px solid #a0aec0;
+            z-index: 3; transition: all 0.5s ease;
+            display: flex; justify-content: center; align-items: center; font-size: 20px;
+        }
+        .bulb::after { content: '💡'; opacity: 0.3; }
+        .bulb.bright { background: #fefcbf; border-color: #d69e2e; box-shadow: 0 0 40px 15px rgba(236, 201, 75, 0.6); }
+        .bulb.bright::after { opacity: 1; }
+        .bulb.dim { background: #fef08a; border-color: #d69e2e; box-shadow: 0 0 15px 5px rgba(236, 201, 75, 0.3); }
+        .bulb.dim::after { opacity: 0.7; }
+        
+        .electrode { position: absolute; top: 150px; width: 12px; height: 70px; background: #718096; z-index: 2; border-radius: 2px; }
+        .electrode.left { left: calc(50% - 75px); }
+        .electrode.right { left: calc(50% + 65px); }
+        
+        .beaker-circuit {
+            position: absolute; top: 180px; left: calc(50% - 100px); width: 200px; height: 100px;
+            border: 4px solid rgba(255,255,255,0.8); border-bottom: 6px solid rgba(255,255,255,0.9);
+            border-radius: 0 0 20px 20px; background: linear-gradient(to bottom, transparent 10%, #e2e8f0 10%);
+        }
+        .data-readout { background: #1a202c; color: #4fd1c5; padding: 5px 15px; border-radius: 4px; font-family: monospace; font-size: 1.2em; display: inline-block; margin-top: 10px; }
+        
+        .status-text { min-height: 48px; font-weight: 600; margin-top: 15px; color: var(--text-light); }
+    </style>
+</head>
+<body>
+
+    <h1>🧪F.4 化學科：Ch17 強酸與弱酸</h1>
+
+    <div class="card">
+        <h2>⏱️ 實驗一：金屬反應速率 (Reaction Rate with Mg)</h2>
+        <p>比較 0.1M 的強酸與弱酸與同等質量的鎂帶 (Mg) 的反應情況。留意宏觀氣泡的生成速率與微觀碰撞頻率的關係。</p>
+        
+        <div class="btn-group">
+            <button class="btn" onclick="startReaction()">▶ 開始反應</button>
+            <button class="btn btn-outline" onclick="resetReaction()">↺ 重置</button>
+            <button class="btn" style="background-color: #4a5568;" onclick="toggleMicro('micro-reaction')">🔍 顯示微觀分子反應</button>
+        </div>
+
+        <div class="comparison-grid">
+            <div class="setup-panel setup-strong">
+                <div class="setup-title">0.1M 氫氯酸 (HCl) - 強酸</div>
+                <div class="beaker-wrapper">
+                    <div class="beaker" id="beaker-strong">
+                        <div class="mg-ribbon" id="mg-strong"></div>
+                    </div>
+                </div>
+                <div class="status-text" id="desc-strong">等待加入鎂帶...</div>
+                
+                <div class="micro-panel micro-reaction">
+                    <div style="color: var(--accent-strong); font-weight: bold;">🔬 微觀解析：</div>
+                    <div class="equation">
+                        1. 完全解離：HCl → H⁺ + Cl⁻<br>
+                        2. 離子反應：Mg + 2H⁺ → Mg²⁺ + H₂↑
+                    </div>
+                    <p>因 HCl <b>完全解離</b>，溶液中 [H⁺] 濃度極高，導致反應劇烈，迅速產生大量氫氣。</p>
+                </div>
+            </div>
+
+            <div class="setup-panel setup-weak">
+                <div class="setup-title">0.1M 乙酸 (CH₃COOH) - 弱酸</div>
+                <div class="beaker-wrapper">
+                    <div class="beaker" id="beaker-weak">
+                        <div class="mg-ribbon" id="mg-weak"></div>
+                    </div>
+                </div>
+                <div class="status-text" id="desc-weak">等待加入鎂帶...</div>
+                
+                <div class="micro-panel micro-reaction">
+                    <div style="color: var(--accent-weak); font-weight: bold;">🔬 微觀解析：</div>
+                    <div class="equation">
+                        1. 部分解離：CH₃COOH ⇌ CH₃COO⁻ + H⁺<br>
+                        2. 離子反應：Mg + 2H⁺ → Mg²⁺ + H₂↑
+                    </div>
+                    <p>因 CH₃COOH 僅<b>微弱解離</b>（平衡位置極偏向左），溶液中 [H⁺] 濃度很低。</b>，導致反應緩慢。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>💡 實驗二：溶液導電性 (Electrical Conductivity)</h2>
+        <p>使用閉合電路測試不同酸溶液的導電能力。觀察燈泡亮度和安培計數據，並透過微觀面板了解「可動離子」的作用。</p>
+
+        <div class="btn-group">
+            <button class="btn" style="background-color: var(--accent-strong);" onclick="testConductivity('strong')">注入 0.1M 鹽酸</button>
+            <button class="btn" style="background-color: var(--accent-weak);" onclick="testConductivity('weak')">注入 0.1M 乙酸</button>
+            <button class="btn btn-outline" onclick="testConductivity('water')">清洗 (純水)</button>
+            <button class="btn" style="background-color: #4a5568;" onclick="toggleMicro('micro-circuit')">🔍 顯示微觀導電原理</button>
+        </div>
+
+        <div class="setup-panel" style="max-width: 600px; margin: 0 auto;">
+            <div class="circuit-wrapper">
+                <div class="wire wire-left"></div>
+                <div class="wire wire-top"></div>
+                <div class="wire wire-right"></div>
+                <div class="battery">9V</div>
+                <div class="bulb" id="lightbulb"></div>
+                <div class="electrode left"></div>
+                <div class="electrode right"></div>
+                <div class="beaker-circuit">
+                    <div style="text-align: center; margin-top: 40px; font-weight: bold; color: var(--primary);" id="circuit-liquid">純水 (H₂O)</div>
+                </div>
+            </div>
+            <br>
+            <br>
+            <div>
+                電路電流 (Current): <span class="data-readout" id="ammeter">0.00 mA</span>
+            </div>
+            <div class="status-text" id="cond-desc">液體內缺乏可動離子，電路未能接通。</div>
+
+            <div class="micro-panel micro-circuit" id="micro-cond-panel">
+                <div style="color: var(--secondary); font-weight: bold;">🔬 微觀導電解析：純水狀態</div>
+                <p>水分子 (H₂O) 幾乎不解離，溶液中極度缺乏負責導電的<b>可動離子 (Mobile Ions)</b>，因此無法導電。</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- 共用邏輯：切換微觀面板 ---
+        function toggleMicro(className) {
+            var panels = document.getElementsByClassName(className);
+            for(var i=0; i<panels.length; i++) {
+                panels[i].classList.toggle('active');
+            }
+        }
+
+        // --- 實驗一：鎂帶反應邏輯 ---
+        var reactionIntervals = [];
+
+        function createBubble(beakerId, speedClass) {
+            var beaker = document.getElementById(beakerId);
+            var bubble = document.createElement('div');
+            bubble.className = 'bubble';
+            var size = Math.random() * 6 + 4; 
+            bubble.style.width = size + 'px';
+            bubble.style.height = size + 'px';
+            bubble.style.left = Math.floor(Math.random() * 20 + 40) + '%';
+            
+            var duration = speedClass === 'fast' ? (Math.random() * 0.6 + 0.4) : (Math.random() * 1.2 + 1.2);
+            bubble.style.animationDuration = duration + 's';
+            beaker.appendChild(bubble);
+
+            setTimeout(function() {
+                if(bubble.parentNode === beaker) beaker.removeChild(bubble);
+            }, duration * 1000);
+        }
+
+        function startReaction() {
+            resetReaction(); 
+            var mgStrong = document.getElementById('mg-strong');
+            var mgWeak = document.getElementById('mg-weak');
+            mgStrong.style.display = 'block';
+            mgWeak.style.display = 'block';
+            
+            document.getElementById('desc-strong').innerHTML = "<span style='color:var(--accent-strong)'>劇烈反應：</span>大量氣泡迅速生成，鎂帶快速消耗。";
+            document.getElementById('desc-weak').innerHTML = "<span style='color:var(--accent-weak)'>緩慢反應：</span>少量氣泡緩慢生成，鎂帶消耗極慢。";
+
+            // 強酸快，弱酸慢
+            var intStrong = setInterval(function() { createBubble('beaker-strong', 'fast'); }, 40);
+            var intWeak = setInterval(function() { createBubble('beaker-weak', 'slow'); }, 350);
+            reactionIntervals.push(intStrong, intWeak);
+
+            // CSS 動畫縮短鎂帶
+            mgStrong.style.transitionDuration = "4s";
+            mgWeak.style.transitionDuration = "18s";
+            
+            setTimeout(function() {
+                mgStrong.style.height = "0px";
+                mgWeak.style.height = "0px";
+            }, 50);
+
+            // 強酸提早結束
+            setTimeout(function() { 
+                clearInterval(intStrong); 
+                document.getElementById('desc-strong').innerText = "反應結束，鎂帶完全溶解於鹽酸中。";
+            }, 4000);
+        }
+
+        function resetReaction() {
+            for (var i = 0; i < reactionIntervals.length; i++) clearInterval(reactionIntervals[i]);
+            reactionIntervals = [];
+
+            var mgStrong = document.getElementById('mg-strong');
+            var mgWeak = document.getElementById('mg-weak');
+            mgStrong.style.transitionDuration = "0s";
+            mgWeak.style.transitionDuration = "0s";
+            mgStrong.style.height = "80px";
+            mgWeak.style.height = "80px";
+            mgStrong.style.display = "none";
+            mgWeak.style.display = "none";
+
+            var bubbles = document.querySelectorAll('.bubble');
+            for(var j = 0; j < bubbles.length; j++) bubbles[j].parentNode.removeChild(bubbles[j]);
+
+            document.getElementById('desc-strong').innerText = "等待加入鎂帶...";
+            document.getElementById('desc-weak').innerText = "等待加入鎂帶...";
+        }
+
+        // --- 實驗二：導電性測試邏輯 ---
+        function testConductivity(type) {
+            var bulb = document.getElementById('lightbulb');
+            var liquid = document.getElementById('circuit-liquid');
+            var ammeter = document.getElementById('ammeter');
+            var desc = document.getElementById('cond-desc');
+            var microPanel = document.getElementById('micro-cond-panel');
+
+            bulb.className = 'bulb';
+
+            if (type === 'strong') {
+                bulb.classList.add('bright');
+                liquid.innerText = "0.1M 氫氯酸 (HCl)"; liquid.style.color = "var(--accent-strong)";
+                ammeter.innerText = "480.5 mA"; ammeter.style.color = "#fc8181";
+                desc.innerHTML = "<span style='color:var(--accent-strong)'>強電解質：</span>燈泡光亮，電流讀數高。";
+                
+                microPanel.innerHTML = `
+                    <div style="color: var(--accent-strong); font-weight: bold;">🔬 微觀導電解析：強酸 (HCl)</div>
+                    <div class="equation">HCl(aq) → H⁺(aq) + Cl⁻(aq)</div>
+                    <p>氫氯酸在水中<b>100% 完全解離</b>，產生了大量的 H⁺ 和 Cl⁻。這意味著溶液中有極豐富的<b>可動離子 (Mobile Ions)</b> 負責閉合電路傳遞電荷，因此導電性極強。</p>
+                `;
+            } 
+            else if (type === 'weak') {
+                bulb.classList.add('dim');
+                liquid.innerText = "0.1M 乙酸 (CH₃COOH)"; liquid.style.color = "var(--accent-weak)";
+                ammeter.innerText = " 15.2 mA"; ammeter.style.color = "#f6e05e";
+                desc.innerHTML = "<span style='color:var(--accent-weak)'>弱電解質：</span>燈泡暗淡，電流讀數低。";
+                
+                microPanel.innerHTML = `
+                    <div style="color: var(--accent-weak); font-weight: bold;">🔬 微觀導電解析：弱酸 (CH₃COOH)</div>
+                    <div class="equation">CH₃COOH(aq) ⇌ CH₃COO⁻(aq) + H⁺(aq)</div>
+                    <p>乙酸在水中只能<b>部分解離</b>（少於 5%）。溶液中大部分維持中性的 CH₃COOH 分子狀態，只有極少數的<b>可動離子</b>，因此導電性很弱。</p>
+                `;
+            } 
+            else {
+                liquid.innerText = "純水 (H₂O)"; liquid.style.color = "var(--primary)";
+                ammeter.innerText = "  0.00 mA"; ammeter.style.color = "#4fd1c5";
+                desc.innerText = "液體內缺乏可動離子，電路未能接通。";
+                
+                microPanel.innerHTML = `
+                    <div style="color: var(--secondary); font-weight: bold;">🔬 微觀導電解析：純水狀態</div>
+                    <p>純水 (H₂O) 只有極度微弱的自身電離，溶液中幾乎不存在負責導電的<b>可動離子 (Mobile Ions)</b>，因此不具備明顯的導電性。</p>
+                `;
+            }
+        }
+    </script>
+</body>
+</html>
